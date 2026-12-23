@@ -1,4 +1,5 @@
 
+
 name: Build JARVIS APK
 
 on:
@@ -25,17 +26,31 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract JARVIS project
+      - name: Find and extract ZIP
         run: |
-          unzip -q JARVIS_1_0_Yusuf_Edition_APK_Build_Paketi.zip -d extracted
+          mkdir extracted
+          ZIP_FILE=$(find . -maxdepth 1 -type f -iname '*.zip' -print -quit)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ZIP dosyası bulunamadı!"
+            exit 1
+          fi
+          echo "Bulunan dosya: $ZIP_FILE"
+          unzip -q "$ZIP_FILE" -d extracted
+
+      - name: Find Android project
+        run: |
+          PROJECT_DIR=$(dirname "$(find extracted -name settings.gradle -print -quit)")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          echo "Proje bulundu: $PROJECT_DIR"
 
       - name: Build APK
         run: |
-          cd extracted/JARVIS_1_0_Yusuf_Edition
+          cd "$PROJECT_DIR"
           gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: JARVIS-1.0-APK
-          path: extracted/JARVIS_1_0_Yusuf_Edition/app/build/outputs/apk/debug/app-debug.apk
+          path: '**/app/build/outputs/apk/debug/app-debug.apk'
+          if-no-files-found: error
